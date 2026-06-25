@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Aurora Flow — generative art toy</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <canvas id="art"></canvas>
+
+  <div class="panel" id="panel">
+    <h1>AURORA&nbsp;FLOW</h1>
+
+    <label>Palette
+      <select id="palette">
+        <option value="aurora">Aurora</option>
+        <option value="ember">Ember</option>
+        <option value="ocean">Ocean</option>
+        <option value="candy">Candy</option>
+        <option value="mono">Mono</option>
+      </select>
+    </label>
+
+    <label>Particles <span id="countVal">800</span>
+      <input id="count" type="range" min="150" max="2500" step="50" value="800" />
+    </label>
+
+    <label>Flow scale <span id="scaleVal">0.0030</span>
+      <input id="scale" type="range" min="5" max="60" step="1" value="30" />
+    </label>
+
+    <label>Speed <span id="speedVal">1.4</span>
+      <input id="speed" type="range" min="2" max="40" step="1" value="14" />
+    </label>
+
+    <label class="row">
+      <input id="fade" type="checkbox" checked /> Trails (slow fade)
+    </label>
+
+    <div class="buttons">
+      <button id="randomize">🎲 Randomize</button>
+      <button id="clear">🧹 Clear</button>
+      <button id="save">💾 Save PNG</button>
+    </div>
+
+    <p class="hint">Move your mouse to push the flow. Press <b>H</b> to hide this panel, <b>Space</b> to randomize.</p>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
