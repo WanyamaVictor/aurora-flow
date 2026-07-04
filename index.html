@@ -8,6 +8,7 @@
 </head>
 <body>
   <canvas id="art"></canvas>
+  <div class="vignette" aria-hidden="true"></div>
 
   <div class="panel" id="panel">
     <h1>AURORA&nbsp;FLOW</h1>
@@ -19,6 +20,22 @@
         <option value="ocean">Ocean</option>
         <option value="candy">Candy</option>
         <option value="mono">Mono</option>
+        <option value="nebula">Nebula</option>
+        <option value="forest">Forest</option>
+        <option value="neon">Neon</option>
+      </select>
+    </label>
+
+    <label class="row">
+      <input id="autocycle" type="checkbox" /> Auto-cycle palettes
+    </label>
+
+    <label>Symmetry
+      <select id="folds">
+        <option value="0">Off</option>
+        <option value="2">2 folds</option>
+        <option value="4">4 folds</option>
+        <option value="6">6 folds</option>
       </select>
     </label>
 
@@ -42,9 +59,10 @@
       <button id="randomize">🎲 Randomize</button>
       <button id="clear">🧹 Clear</button>
       <button id="save">💾 Save PNG</button>
+      <button id="fullscreen">Fullscreen</button>
     </div>
 
-    <p class="hint">Move your mouse to push the flow. Press <b>H</b> to hide this panel, <b>Space</b> to randomize.</p>
+    <p class="hint">Move your mouse to push the flow. Press <b>H</b> to hide this panel, <b>Space</b> to randomize, <b>F</b> for fullscreen.</p>
   </div>
 
   <script src="script.js"></script>

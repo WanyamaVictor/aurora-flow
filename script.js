@@ -1,3 +1,4 @@
+/* aurora-flow v1.1.0 */
 /* Aurora Flow — a generative-art flow-field toy.
    Thousands of particles drift through an animated noise field.
    Pure canvas, self-contained (includes a tiny simplex-noise impl). */
@@ -65,14 +66,31 @@ const SimplexNoise = (function () {
   };
 })();
 
-/* ---------------- palettes ---------------- */
+/* ---------------- palettes (each has 5 slots) ---------------- */
 const PALETTES = {
   aurora: ["#39ffba", "#37d6ff", "#7b7bff", "#b18cff", "#ff8ad8"],
   ember:  ["#ffe34d", "#ff9d2e", "#ff5630", "#d1265b", "#7a1f6b"],
   ocean:  ["#003d66", "#0073a8", "#00b3c6", "#3ff0d6", "#caffea"],
   candy:  ["#ff6ec7", "#ff9de2", "#c08cff", "#8ad1ff", "#7ef9c0"],
   mono:   ["#ffffff", "#cfd8ec", "#9fb0d0", "#6a7aa0", "#3a4a66"],
+  nebula: ["#2a0a4a", "#7a1fae", "#c13bd6", "#ff5db1", "#ffd36e"],
+  forest: ["#0b3d2e", "#1f7a52", "#4fbf7f", "#a3e635", "#e9ffcf"],
+  neon:   ["#ff2ec4", "#b14bff", "#5b8cff", "#2ee6ff", "#7dffe0"],
 };
+const PKEYS = Object.keys(PALETTES);
+
+/* ---------------- colour helpers ---------------- */
+function hexToRgb(h) {
+  h = h.replace("#", "");
+  return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+}
+function lerpColor(a, b, t) {
+  const A = hexToRgb(a), B = hexToRgb(b);
+  const r = Math.round(A[0] + (B[0] - A[0]) * t);
+  const g = Math.round(A[1] + (B[1] - A[1]) * t);
+  const bl = Math.round(A[2] + (B[2] - A[2]) * t);
+  return `rgb(${r},${g},${bl})`;
+}
 
 /* ---------------- setup ---------------- */
 const canvas = document.getElementById("art");
@@ -89,6 +107,8 @@ window.addEventListener("resize", resize);
 
 const ui = {
   palette: document.getElementById("palette"),
+  autocycle: document.getElementById("autocycle"),
+  folds: document.getElementById("folds"),
   count: document.getElementById("count"),
   countVal: document.getElementById("countVal"),
   scale: document.getElementById("scale"),
@@ -101,8 +121,13 @@ const ui = {
 
 let noise = SimplexNoise(12345);
 let particles = [];
-let palette = PALETTES.aurora;
+let palette = PALETTES.aurora;      // the discrete selected palette
+let liveColors = palette.slice();   // colours actually drawn (may be interpolated while auto-cycling)
 let zoff = 0;
+// auto-cycle state
+let acIdx = 0;      // index into PKEYS we are blending FROM
+let acT = 0;        // 0..1 progress toward the next palette
+const AC_SPEED = 0.0018;
 const mouse = { x: -9999, y: -9999, active: false };
 
 function makeParticles(n) {
@@ -110,13 +135,12 @@ function makeParticles(n) {
   for (let i = 0; i < n; i++) particles.push(newParticle());
 }
 function newParticle() {
-  const c = palette[(Math.random() * palette.length) | 0];
   return {
     x: Math.random() * W,
     y: Math.random() * H,
     px: 0, py: 0,
     life: 50 + Math.random() * 200,
-    color: c,
+    ci: (Math.random() * 5) | 0,   // palette slot index (0..4)
   };
 }
 
@@ -128,7 +152,45 @@ function readUI() {
 
 function applyPalette() {
   palette = PALETTES[ui.palette.value] || PALETTES.aurora;
-  for (const p of particles) p.color = palette[(Math.random() * palette.length) | 0];
+  liveColors = palette.slice();
+  // keep auto-cycle anchored to the chosen palette
+  const idx = PKEYS.indexOf(ui.palette.value);
+  if (idx >= 0) acIdx = idx;
+  acT = 0;
+}
+
+// advance the smooth palette blend; called each frame while auto-cycle is on
+function updateAutoCycle(speed) {
+  acT += AC_SPEED * (0.5 + speed);
+  if (acT >= 1) { acT -= 1; acIdx = (acIdx + 1) % PKEYS.length; }
+  const from = PALETTES[PKEYS[acIdx]];
+  const to = PALETTES[PKEYS[(acIdx + 1) % PKEYS.length]];
+  for (let i = 0; i < 5; i++) liveColors[i] = lerpColor(from[i], to[i], acT);
+  // reflect the current dominant palette in the dropdown (no event fired)
+  if (ui.palette.value !== PKEYS[acIdx]) ui.palette.value = PKEYS[acIdx];
+}
+
+// draw one segment, mirrored around the centre for kaleidoscope symmetry
+function strokeSeg(x0, y0, x1, y1) {
+  ctx.beginPath();
+  ctx.moveTo(x0, y0);
+  ctx.lineTo(x1, y1);
+  ctx.stroke();
+}
+function drawSegment(px, py, x, y, folds) {
+  if (folds < 2) { strokeSeg(px, py, x, y); return; }
+  const cx = W / 2, cy = H / 2;
+  const step = (Math.PI * 2) / folds;
+  const ax = px - cx, ay = py - cy, bx = x - cx, by = y - cy;
+  for (let i = 0; i < folds; i++) {
+    const ang = i * step, ca = Math.cos(ang), sa = Math.sin(ang);
+    // rotated copy
+    strokeSeg(cx + ax * ca - ay * sa, cy + ax * sa + ay * ca,
+              cx + bx * ca - by * sa, cy + bx * sa + by * ca);
+    // mirrored copy (reflect across x-axis, then rotate) for a true kaleidoscope
+    strokeSeg(cx + ax * ca + ay * sa, cy + ax * sa - ay * ca,
+              cx + bx * ca + by * sa, cy + bx * sa - by * ca);
+  }
 }
 
 /* ---------------- loop ---------------- */
@@ -136,6 +198,9 @@ function frame() {
   const fScale = ui.scale.value / 10000;       // noise frequency
   const speed = ui.speed.value / 10;
   const fade = ui.fade.checked;
+  const folds = +ui.folds.value;
+
+  if (ui.autocycle.checked) updateAutoCycle(speed);
 
   // background fade for trails, or hard clear
   if (fade) {
@@ -176,12 +241,9 @@ function frame() {
       continue;
     }
 
-    ctx.strokeStyle = p.color;
+    ctx.strokeStyle = liveColors[p.ci];
     ctx.globalAlpha = 0.5;
-    ctx.beginPath();
-    ctx.moveTo(p.px, p.py);
-    ctx.lineTo(p.x, p.y);
-    ctx.stroke();
+    drawSegment(p.px, p.py, p.x, p.y, folds);
   }
 
   ctx.globalAlpha = 1;
@@ -200,6 +262,10 @@ ui.count.addEventListener("input", () => { readUI(); makeParticles(+ui.count.val
 ui.scale.addEventListener("input", readUI);
 ui.speed.addEventListener("input", readUI);
 ui.palette.addEventListener("change", applyPalette);
+ui.autocycle.addEventListener("change", () => {
+  // when turning auto-cycle off, settle on the currently shown palette
+  if (!ui.autocycle.checked) applyPalette();
+});
 
 document.getElementById("randomize").addEventListener("click", randomize);
 document.getElementById("clear").addEventListener("click", () => {
@@ -213,12 +279,22 @@ document.getElementById("save").addEventListener("click", () => {
   a.click();
 });
 
+function toggleFullscreen() {
+  if (!document.fullscreenElement) {
+    (document.documentElement.requestFullscreen || (() => {})).call(document.documentElement);
+  } else if (document.exitFullscreen) {
+    document.exitFullscreen();
+  }
+}
+document.getElementById("fullscreen").addEventListener("click", toggleFullscreen);
+
 function randomize() {
   noise = SimplexNoise((Math.random() * 1e9) | 0);
-  const keys = Object.keys(PALETTES);
-  ui.palette.value = keys[(Math.random() * keys.length) | 0];
+  ui.palette.value = PKEYS[(Math.random() * PKEYS.length) | 0];
   ui.scale.value = 8 + Math.random() * 45;
   ui.speed.value = 6 + Math.random() * 28;
+  // occasionally reach for a symmetric composition
+  ui.folds.value = ["0", "0", "2", "4", "6"][(Math.random() * 5) | 0];
   applyPalette();
   readUI();
   ctx.fillStyle = "#05060a";
@@ -227,6 +303,7 @@ function randomize() {
 
 window.addEventListener("keydown", (e) => {
   if (e.key === "h" || e.key === "H") ui.panel.classList.toggle("hidden");
+  else if (e.key === "f" || e.key === "F") toggleFullscreen();
   else if (e.key === " ") { e.preventDefault(); randomize(); }
 });
 

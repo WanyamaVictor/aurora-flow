@@ -4,23 +4,40 @@ html, body { height: 100%; overflow: hidden; background: #05060a; }
 
 canvas { display: block; position: fixed; inset: 0; }
 
+/* subtle vignette over the canvas — darkens the edges to focus the eye */
+.vignette {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  background: radial-gradient(ellipse at center,
+    rgba(0, 0, 0, 0) 42%,
+    rgba(0, 0, 0, 0.28) 78%,
+    rgba(3, 4, 8, 0.62) 100%);
+}
+
 .panel {
   position: fixed;
   top: 18px;
   left: 18px;
-  width: 250px;
-  padding: 18px;
-  background: rgba(12, 14, 24, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 14px;
-  backdrop-filter: blur(12px);
+  width: 256px;
+  padding: 20px;
+  background:
+    linear-gradient(180deg, rgba(30, 34, 54, 0.5), rgba(10, 12, 22, 0.55)),
+    rgba(12, 14, 24, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
   color: #dfe6f5;
   font-family: "Segoe UI", system-ui, sans-serif;
   font-size: 13px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
+  gap: 15px;
+  box-shadow:
+    0 18px 50px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
   transition: opacity 0.25s ease, transform 0.25s ease;
   z-index: 10;
 }
@@ -30,6 +47,8 @@ h1 {
   font-size: 18px;
   letter-spacing: 4px;
   font-weight: 800;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   background: linear-gradient(90deg, #7ef9ff, #b18cff, #ff9ed8);
   -webkit-background-clip: text;
   background-clip: text;
@@ -46,16 +65,25 @@ select {
   color: #dfe6f5;
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 8px;
-  padding: 6px 8px;
+  padding: 7px 9px;
   font-size: 13px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+select:hover { border-color: rgba(177, 140, 255, 0.55); }
+select:focus {
+  outline: none;
+  border-color: rgba(126, 249, 255, 0.7);
+  box-shadow: 0 0 0 3px rgba(126, 249, 255, 0.15);
 }
 
 input[type="range"] { accent-color: #b18cff; cursor: pointer; }
 input[type="checkbox"] { accent-color: #7ef9ff; width: 16px; height: 16px; cursor: pointer; }
+label.row:hover { color: #dfe6f5; }
 
 .buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 button {
-  flex: 1 1 auto;
+  flex: 1 1 40%;
   padding: 9px 10px;
   font-size: 12px;
   font-weight: 600;
@@ -65,9 +93,9 @@ button {
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 9px;
   cursor: pointer;
-  transition: background 0.15s ease, transform 0.1s ease;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
 }
-button:hover { background: rgba(177, 140, 255, 0.25); }
+button:hover { background: rgba(177, 140, 255, 0.25); border-color: rgba(177, 140, 255, 0.4); }
 button:active { transform: scale(0.96); }
 
 .hint { font-size: 11px; color: #6b7794; line-height: 1.5; }
